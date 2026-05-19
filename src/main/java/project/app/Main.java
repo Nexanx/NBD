@@ -7,6 +7,9 @@ import project.mongo.repositories.MongoClientRepository;
 import project.mongo.repositories.MongoServiceRepository;
 import project.repositories.ClientRepository;
 import project.repositories.ServiceRepository;
+import project.redis.RedisClientRepositoryDecorator;
+import project.redis.RedisConnectionProvider;
+import project.redis.RedisServiceRepositoryDecorator;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -16,11 +19,18 @@ import java.util.UUID;
 public class Main {
 
     public static void main(String[] args) {
-        try (MongoClientRepository clientRepo = new MongoClientRepository();
-             MongoServiceRepository serviceRepo = new MongoServiceRepository(clientRepo)) {
+        try (MongoClientRepository mongoClientRepository = new MongoClientRepository();
+             MongoServiceRepository mongoServiceRepository = new MongoServiceRepository(mongoClientRepository);
+             RedisConnectionProvider redisConnectionProvider = new RedisConnectionProvider()) {
 
-            ClientManager clientManager = new ClientManager(clientRepo);
-            ServiceManager serviceManager = new ServiceManager(serviceRepo);
+            ClientRepository clientRepository =
+                    new RedisClientRepositoryDecorator(mongoClientRepository, redisConnectionProvider.getJedis());
+
+            ServiceRepository serviceRepository =
+                    new RedisServiceRepositoryDecorator(mongoServiceRepository, clientRepository, redisConnectionProvider.getJedis());
+
+            ClientManager clientManager = new ClientManager(clientRepository);
+            ServiceManager serviceManager = new ServiceManager(serviceRepository);
 
             runMenu(clientManager, serviceManager);
         }
