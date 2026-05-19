@@ -6,4 +6,4 @@ Projekt realizowany na zajęcia nierelacyjne bazy danych, zawierający implement
 
 ## DISCLAIMER
 
-Projekt został przerzucony z uczelnianego repozytorium kontroli wersji(Gitea)
+Projekt został przeniesiony z uczelnianego repozytorium kontroli wersji(Gitea)
