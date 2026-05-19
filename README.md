@@ -2,7 +2,7 @@
 
 ## ABOUT
 
-Projekt realizowany na zajęcia nierelacyjne bazy danych, zawierający implementację różnych rodzajów baz danych w tym samym projekcie powstałym na potrzebę przedmiotu programowanie obiektowe i sprawdzenie jak sobie dane bazy radzą.
+Projekt realizowany na potrzeby zajęć nierelacyjne bazy danych, zawierający implementację różnych rodzajów baz danych w tym samym projekcie powstałym na potrzebę przedmiotu programowanie obiektowe i sprawdzenie jak sobie dane bazy radzą.
 
 ## DISCLAIMER
 
