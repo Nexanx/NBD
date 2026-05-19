@@ -16,7 +16,7 @@ import java.util.List;
 public abstract class AbstractMongoRepository implements AutoCloseable {
 
     private static final String DEFAULT_URI =
-            "mongodb://admin:adminpassword@mongodb1:27017,mongodb2:27018,mongodb3:27019/"
+            "mongodb://admin:adminpassword@localhost:27017,localhost:27018,localhost:27019/"
                     + "?replicaSet=replica_set_single&authSource=admin";
 
     private static final String DEFAULT_DB = "workshopdb";

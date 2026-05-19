@@ -1,0 +1,215 @@
+version: "3.9"
+
+services:
+  mongodb1:
+    build: ./mongo
+    container_name: mongodb1
+    hostname: mongodb1
+    networks: [appnet]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-db-data-1:/data/db
+      - mongo-configdb-data-1:/data/configdb
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=adminpassword
+      - MONGO_INITDB_DATABASE=workshopdb
+    command: --config /etc/mongod.conf --port 27017
+    healthcheck:
+      test: ["CMD","mongosh","--port","27017","--eval","db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb2:
+    build: ./mongo
+    container_name: mongodb2
+    hostname: mongodb2
+    networks: [appnet]
+    ports:
+      - "27018:27018"
+    volumes:
+      - mongo-db-data-2:/data/db
+      - mongo-configdb-data-2:/data/configdb
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=adminpassword
+      - MONGO_INITDB_DATABASE=workshopdb
+    command: --config /etc/mongod.conf --port 27018
+    healthcheck:
+      test: ["CMD","mongosh","--port","27018","--eval","db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb3:
+    build: ./mongo
+    container_name: mongodb3
+    hostname: mongodb3
+    networks: [appnet]
+    ports:
+      - "27019:27019"
+    volumes:
+      - mongo-db-data-3:/data/db
+      - mongo-configdb-data-3:/data/configdb
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=adminpassword
+      - MONGO_INITDB_DATABASE=workshopdb
+    command: --config /etc/mongod.conf --port 27019
+    healthcheck:
+      test: ["CMD","mongosh","--port","27019","--eval","db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongoinit:
+    image: mongo:8.0.1
+    container_name: mongoinit
+    hostname: mongoinit
+    networks: [appnet]
+    depends_on:
+      mongodb1:
+        condition: service_healthy
+      mongodb2:
+        condition: service_healthy
+      mongodb3:
+        condition: service_healthy
+    restart: "on-failure"
+    command: >
+      mongosh --host mongodb1:27017 --username admin --password adminpassword --authenticationDatabase admin --eval
+      '
+      rs.initiate(
+        {
+          _id: "replica_set_single",
+          version: 1,
+          members: [
+            { _id: 0, host : "mongodb1:27017" },
+            { _id: 1, host : "mongodb2:27018" },
+            { _id: 2, host : "mongodb3:27019" }
+          ]
+        }
+      );
+      '
+
+  redis:
+    image: redis:7
+    container_name: redis
+    hostname: redis
+    networks: [appnet]
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.3
+    container_name: zookeeper
+    hostname: zookeeper
+    networks: [appnet]
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka1:
+    image: confluentinc/cp-kafka:7.5.3
+    container_name: kafka1
+    hostname: kafka1
+    networks: [appnet]
+    depends_on: [zookeeper]
+    ports:
+      - "19092:19092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  kafka2:
+    image: confluentinc/cp-kafka:7.5.3
+    container_name: kafka2
+    hostname: kafka2
+    networks: [appnet]
+    depends_on: [zookeeper]
+    ports:
+      - "19093:19093"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://kafka2:29093,EXTERNAL://0.0.0.0:19093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:29093,EXTERNAL://localhost:19093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  kafka3:
+    image: confluentinc/cp-kafka:7.5.3
+    container_name: kafka3
+    hostname: kafka3
+    networks: [appnet]
+    depends_on: [zookeeper]
+    ports:
+      - "19094:19094"
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://kafka3:29094,EXTERNAL://0.0.0.0:19094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:29094,EXTERNAL://localhost:19094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.3
+    container_name: kafka-init
+    hostname: kafka-init
+    networks: [appnet]
+    depends_on: [kafka1, kafka2, kafka3]
+    restart: "no"
+    command:
+      - bash
+      - -lc
+      - |
+        cub kafka-ready -b kafka1:29092 3 180
+        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic serwisy --partitions 3 --replication-factor 3 --config min.insync.replicas=2
+        kafka-topics --bootstrap-server kafka1:29092 --describe --topic serwisy
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    networks: [appnet]
+    ports:
+      - "8080:8080"
+    depends_on: [kafka1, kafka2, kafka3]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:29092,kafka2:29093,kafka3:29094
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+
+networks:
+  appnet:
+    driver: bridge
+
+volumes:
+  mongo-db-data-1: {}
+  mongo-configdb-data-1: {}
+  mongo-db-data-2: {}
+  mongo-configdb-data-2: {}
+  mongo-db-data-3: {}
+  mongo-configdb-data-3: {}
